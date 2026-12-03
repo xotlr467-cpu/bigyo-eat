@@ -7,6 +7,8 @@ const pool = new pg.Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   connectionTimeoutMillis: 5000,
+  // 시간 컬럼이 TIMESTAMP(시간대 없음)라서 DB의 현재 시각을 한국 시간으로 맞춘다.
+  options: '-c timezone=Asia/Seoul',
 });
 
 // 대기 중인 연결이 끊겨도 서버가 꺼지지 않게 한다.
