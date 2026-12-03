@@ -1,0 +1,17 @@
+# 패키지와 빌드 결과
+node_modules/
+dist/
+
+# 비밀번호가 들어가는 설정 파일
+.env
+.env.*
+!.env.example
+
+# 로그
+*.log
+
+# 운영체제와 편집기 파일
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
