@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../auth.jsx';
 import { Alert, useAction } from '../components/common.jsx';
+import { foodPhotos } from '../food-photos.js';
 
 export default function Signup() {
   const [role, setRole] = useState('customer');
@@ -26,17 +27,18 @@ export default function Signup() {
   };
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap auth-split">
+      <img className="auth-photo" src={foodPhotos.chicken} alt="" />
       <form className="card auth-card" onSubmit={submit}>
         <h1>회원가입</h1>
-        <div className="segmented">
+        <div className="segmented" role="group" aria-label="가입 유형">
           {['customer', 'owner', 'rider'].map((r) => (
-            <button key={r} type="button" className={role === r ? 'active' : ''} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
+            <button key={r} type="button" aria-pressed={role === r} className={role === r ? 'active' : ''} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
           ))}
         </div>
-        <label className="field"><span>이름</span><input value={form.name} onChange={set('name')} maxLength={30} required /></label>
+        <label className="field"><span>이름</span><input value={form.name} onChange={set('name')} maxLength={30} required autoComplete="name" /></label>
         {role === 'customer' && (
-          <label className="field"><span>이메일 (로그인 ID)</span><input type="email" value={form.email} onChange={set('email')} maxLength={100} required /></label>
+          <label className="field"><span>이메일 (로그인 ID)</span><input type="email" value={form.email} onChange={set('email')} maxLength={100} required autoComplete="email" /></label>
         )}
         {role === 'owner' && (
           <label className="field"><span>사업자등록번호 (로그인 ID)</span>
@@ -44,7 +46,7 @@ export default function Signup() {
           </label>
         )}
         <label className="field"><span>{role === 'customer' ? '전화번호' : role === 'rider' ? '연락처 (로그인 ID)' : '연락처'}</span>
-          <input value={form.phone} onChange={set('phone')} placeholder="010-1234-5678" required />
+          <input type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} placeholder="010-1234-5678" required autoComplete="tel" />
         </label>
         {role === 'rider' && (
           <label className="field"><span>운송수단</span>
@@ -58,6 +60,7 @@ export default function Signup() {
         </label>
         <Alert error={error} />
         <button className="btn block" disabled={busy}>{busy ? '가입 중…' : `${ROLE_LABEL[role]}로 가입`}</button>
+        <p className="muted center">이미 계정이 있나요? <Link to="/login">로그인</Link></p>
       </form>
     </div>
   );

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../auth.jsx';
 import { Alert, useAction } from '../components/common.jsx';
+import { foodPhotos } from '../food-photos.js';
 
 const FIELDS = {
   customer: { key: 'email', label: '이메일', placeholder: 'customer@bigyo.eat', type: 'email' },
@@ -23,22 +24,28 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { busy, error, run } = useAction();
   const f = FIELDS[role];
 
   const submit = async (e) => {
     e.preventDefault();
     const user = await run(() => login(role, { [f.key]: id.trim(), password }));
-    if (user) navigate(ROLE_HOME[user.role]);
+    if (user) {
+      const restaurantId = Number(state?.restaurantId);
+      navigate(user.role === 'customer' && Number.isInteger(restaurantId) && restaurantId > 0
+        ? `/restaurants/${restaurantId}` : ROLE_HOME[user.role]);
+    }
   };
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap auth-split">
+      <img className="auth-photo" src={foodPhotos.pork} alt="" />
       <form className="card auth-card" onSubmit={submit}>
         <h1>로그인</h1>
-        <div className="segmented" role="tablist" aria-label="역할 선택">
+        <div className="segmented" role="group" aria-label="역할 선택">
           {Object.keys(FIELDS).map((r) => (
-            <button key={r} type="button" role="tab" aria-selected={role === r} className={role === r ? 'active' : ''}
+            <button key={r} type="button" aria-pressed={role === r} className={role === r ? 'active' : ''}
               onClick={() => { setRole(r); setId(''); setPassword(''); }}>
               {ROLE_LABEL[r]}
             </button>
@@ -46,19 +53,18 @@ export default function Login() {
         </div>
         <label className="field">
           <span>{f.label}</span>
-          <input type={f.type || 'text'} value={id} onChange={(e) => setId(e.target.value)} placeholder={f.placeholder} required autoComplete="username" />
+          <input type={f.type || 'text'} inputMode={role === 'rider' ? 'tel' : undefined} value={id} onChange={(e) => setId(e.target.value)} placeholder={f.placeholder} required autoComplete="username" />
         </label>
         <label className="field">
           <span>비밀번호</span>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
         </label>
         <Alert error={error} />
-        <button className="btn block" disabled={busy}>{busy ? '확인 중…' : `${ROLE_LABEL[role]}로 로그인`}</button>
+        <button className="btn block" disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
         <button type="button" className="btn ghost block sm" onClick={() => { setId(DEMO[role][0]); setPassword(DEMO[role][1]); }}>
           시연 계정 채우기
         </button>
         {role !== 'admin' && <p className="muted center">계정이 없나요? <Link to="/signup">회원가입</Link></p>}
-        {role === 'admin' && <p className="muted center small">관리자 계정은 서버 환경변수(ADMIN_USERNAME / ADMIN_PASSWORD)로 지정합니다.</p>}
       </form>
     </div>
   );
