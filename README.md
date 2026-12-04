@@ -5,7 +5,7 @@
 
 > 데이터베이스설계 7분반 4조 프로젝트 (담당 교수: 장재영)
 >
-> 현재는 폴더 구조만 만든 상태이며, 기능은 아직 구현하지 않았습니다.
+> 고객·점주·라이더·관리자 4개 역할의 웹 UI, REST API, PostgreSQL 스키마·시드가 구현되어 있습니다. 실행 방법은 [로컬 실행](#로컬-실행)을 보세요.
 > 구현 명세는 [SPEC.md](SPEC.md), 설계 원본 자료는 [resource/](resource/)에 있습니다.
 
 ## 만든 이유
@@ -131,7 +131,7 @@ bigyo-eat/
 │   └── src/
 │       ├── config/        DB 접속 정보, 환경변수
 │       ├── constants/     수수료율·보장 기준 등 상수
-│       ├── db/            스키마, 시드 데이터, DB 연결
+│       ├── db/            schema.sql, seed.sql, NAMING.md(한글↔영문), DB 연결·트랜잭션
 │       ├── middlewares/   인증, 권한, 에러 처리
 │       ├── utils/
 │       └── modules/
@@ -142,10 +142,141 @@ bigyo-eat/
 │           ├── order/       주문·결제, 접수·조리, 리뷰 작성
 │           ├── delivery/    배차, 배달, GPS 위치
 │           └── settlement/  음식점·라이더 정산
-├── frontend/
+│   ├── scripts/           db-reset.js(스키마+시드), e2e.js(SPEC §11 시나리오)
+│   ├── test/              가격 비교 판정 단위 테스트
+│   └── uploads/           업로드 이미지 (로컬 저장)
+├── frontend/              React(Vite) 웹 UI — src/pages/{customer,owner,rider,admin}
+├── compose.yaml           Docker 원클릭 실행 (db + app)
+├── Dockerfile             멀티 스테이지 빌드 (db 초기화 이미지, 프론트 빌드, 백엔드 실행)
 ├── resource/              제안서, 업무분석서, 테이블 정의서, ERD, 발표자료
 └── SPEC.md                구현 명세서
 ```
+
+## 로컬 실행
+
+### 빠른 시작 (Docker, 권장)
+
+Node.js·PostgreSQL 설치, DB 생성, `.env` 작성 없이 명령 하나로 실행합니다. Windows·macOS·Linux 모두 같은 명령입니다.
+
+**필요:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Linux는 Docker Engine + Compose v2 플러그인). Docker를 실행해 둔 상태에서, 이 저장소 폴더(`compose.yaml`이 있는 곳)의 터미널(PowerShell, 명령 프롬프트, macOS/Linux 터미널 어디든)에서:
+
+```
+docker compose up --build -d --wait
+```
+
+명령이 끝나면 브라우저에서 **http://localhost:8080** 을 엽니다. 첫 실행은 이미지 내려받기·빌드 때문에 몇 분 걸릴 수 있습니다.
+
+| 하고 싶은 일 | 명령 |
+| --- | --- |
+| 시작 / 재시작 (데이터 유지) | `docker compose up --build -d --wait` |
+| 중지 (데이터 유지) | `docker compose down` |
+| 상태·로그 확인 | `docker compose ps` / `docker compose logs -f app` |
+| **데이터 초기화 (주문·업로드 이미지 모두 삭제)** | `docker compose down -v` 후 다시 `docker compose up --build -d --wait` |
+
+- 구성: `db`(PostgreSQL 17) + `app`(React 빌드를 Express가 함께 제공) 두 컨테이너. 주문 데이터는 `pgdata`, 업로드 이미지는 `uploads` named volume에 저장됩니다.
+- 스키마·시드(`backend/src/db/schema.sql`, `seed.sql`)는 **DB 볼륨이 비어 있는 첫 실행에만** 적용됩니다. 일반적인 `down` → `up`, 재부팅, 코드 수정 후 `--build` 재실행으로는 데이터가 초기화되지 않습니다. 시드 상태로 되돌리려면 위 표의 데이터 초기화 명령을 쓰세요.
+- 앱은 DB가 준비(health check 통과)된 뒤에 시작하며, `--wait`는 두 컨테이너가 모두 healthy가 될 때까지 기다립니다.
+- PostgreSQL 포트는 호스트에 공개하지 않습니다. 앱도 기본적으로 이 컴퓨터(127.0.0.1)에서만 접속됩니다.
+- 로그인 계정은 아래 [시연 계정](#시연-계정-비밀번호-password123)과 같고, 관리자는 `admin` / `admin1234` 입니다. `compose.yaml`의 DB 비밀번호·JWT 비밀키·관리자 비밀번호는 **로컬 시연 전용 값**이므로 외부에 공개하는 서버에 그대로 쓰지 마세요.
+- 지도 타일(OpenStreetMap)과 첫 빌드 시 이미지 내려받기에는 인터넷 연결이 필요합니다.
+
+**포트 바꾸기** (8080을 이미 쓰고 있을 때): 변수 `BIGYO_PORT`를 지정해 같은 명령을 실행합니다. 가장 간단한 방법은 `compose.yaml` 옆에 `.env` 파일을 만들고 `BIGYO_PORT=9090` 한 줄을 넣는 것입니다 (Compose가 자동으로 읽음). 또는 현재 터미널에서만:
+
+| 터미널 | 명령 |
+| --- | --- |
+| PowerShell | `$env:BIGYO_PORT="9090"; docker compose up --build -d --wait` |
+| 명령 프롬프트(cmd) | `set "BIGYO_PORT=9090" && docker compose up --build -d --wait` |
+| macOS / Linux | `BIGYO_PORT=9090 docker compose up --build -d --wait` |
+
+그 뒤 http://localhost:9090 으로 접속합니다. 같은 네트워크의 다른 기기에서 접속해야 할 때만 `BIGYO_BIND=0.0.0.0` 을 같은 방식으로 지정하세요 (기본값 `127.0.0.1`).
+
+### 직접 설치해서 실행 (대안)
+
+Docker 없이 개발할 때의 방법입니다. 위 Docker 실행과 별개이며 둘 중 하나만 쓰면 됩니다.
+
+필요: Node.js 20 이상, PostgreSQL 14 이상 (개발·검증은 Node 24, PostgreSQL 18).
+
+#### 1. 데이터베이스
+
+```bash
+createdb -E UTF8 bigyo_eat                 # 또는 psql: CREATE DATABASE bigyo_eat ENCODING 'UTF8';
+cd backend
+npm install
+cp .env.example .env                       # DATABASE_URL, JWT_SECRET, ADMIN_USERNAME/ADMIN_PASSWORD 수정
+npm run db:reset                           # schema.sql + seed.sql 적용 (기존 테이블을 지우고 다시 만듦)
+```
+
+psql로 직접 적용해도 됩니다: `psql "$DATABASE_URL" -f src/db/schema.sql && psql "$DATABASE_URL" -f src/db/seed.sql`
+
+#### 2. 백엔드 API (기본 http://localhost:4000/api)
+
+```bash
+cd backend
+npm run dev        # 또는 npm start
+```
+
+#### 3. 프론트엔드
+
+개발 모드 (Vite, http://localhost:5173 — `/api`, `/uploads`는 4000번으로 프록시):
+
+```bash
+cd frontend
+npm install
+npm run dev        # 백엔드 주소가 다르면 VITE_BACKEND_URL=http://localhost:4100 npm run dev
+```
+
+배포용 빌드: `npm run build` 후 `frontend/dist`가 있으면 백엔드가 같은 포트(4000)에서 UI도 제공합니다.
+
+#### 4. 검증
+
+```bash
+cd backend
+npm test                                   # 가격 비교 판정 단위 테스트 (DB 불필요)
+npm run db:reset && npm start              # 깨끗한 시드 상태에서 서버 실행 후, 다른 터미널에서
+API_URL=http://localhost:4000/api npm run e2e   # SPEC §11 시나리오 1~11 (실제 API + PostgreSQL)
+```
+
+### 시연 계정 (비밀번호 `password123`)
+
+| 역할 | 로그인 ID | 비고 |
+| --- | --- | --- |
+| 고객 | `customer@bigyo.eat` (김고객 101) | 배송지 601 |
+| 고객 | `customer2@bigyo.eat` (박고객 102) | 권한 검사용 |
+| 점주 | `123-45-67890` (점주 201) | 음식점 301 한성분식 (업무분석서 F01) |
+| 점주 | `234-56-78901` (점주 202) | 음식점 302 비교치킨 (시나리오 2~5용) |
+| 라이더 | `010-5555-0501` (이라이더 501), `010-5555-0502` (정라이더 502) | |
+| 관리자 | Docker 실행: `admin` / `admin1234` · 직접 실행: `backend/.env`의 `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 관리자 테이블 없음 |
+
+시드에는 업무분석서의 주문 1001(2026-10-13 배달완료, 미정산)이 들어 있어, 관리자 화면에서 2026년 10월 정산을 실행하면 음식점 20,700원 / 라이더 3,000원 / 플랫폼 잔여 800원을 확인할 수 있습니다.
+가격 비교 시나리오: 음식점 302에서 후라이드치킨 1개(10.00% 경계, 보장 적용), 양념치킨 1개(14.29%, 제외), 감자튀김 1개(당사최저가), 콜라(타사 가격 없음 → 비교가능플랫폼없음).
+
+### 구현 시 결정한 사항 (SPEC §12)
+
+- 관리자: 테이블 없이 환경변수 계정 1개, JWT(역할·ID 포함) 인증
+- 배달료: 고정 3,000원 (`backend/src/constants`), 수수료율 10%, 수수료는 원 미만 버림
+- 점주 로그인 ID: 사업자등록번호 / 라이더: 연락처 / 고객: 이메일
+- 테이블·컬럼명: 영문 snake_case ([대응표](backend/src/db/NAMING.md))
+- 주문에 쓰인 배송지·메뉴 삭제는 409 (수정은 가능, 과거 주문은 복사본 유지)
+- 이미지: `backend/uploads/`에 저장, DB에는 `/uploads/파일명`만
+- 결제 중복 방지: 클라이언트 요청 키 → `orders.idempotency_key` (고객별 UNIQUE)
+- 가격 비교 미리보기·주문 확정은 같은 함수(`pricing.service.comparePrices`)와 같은 단일 SQL 스냅샷을 쓰며, 확정 시 금액이 다르면 409 `PRICE_CHANGED`와 새 금액을 돌려줌
+- 정산 대상이 0건이면 409 `NO_SETTLEMENT_TARGETS` (정산 미생성)
+- 라이더 위치: 동의 + 페이지가 보이는 동안만 약 10초 주기 전송, 30초보다 오래된 GPS 값은 보내지 않음. 배차 대기 목록에는 고객 연락처·상세 주소를 노출하지 않음
+- 지도: Leaflet + OpenStreetMap 타일 (인터넷 연결 필요)
+
+### API 요약
+
+모든 경로는 `/api` 아래입니다. 오류 응답은 `{ "error": { "code", "message", "details?" } }`.
+
+| 모듈 | 경로 |
+| --- | --- |
+| auth | `POST /auth/{customer\|owner\|rider}/signup`, `POST /auth/{customer\|owner\|rider\|admin}/login` |
+| customer | `GET·PATCH /me`, `GET·POST /me/addresses`, `PATCH·DELETE /me/addresses/:id` |
+| restaurant | `GET /restaurants`, `GET /restaurants/:id`, `GET /restaurants/:id/reviews`, `GET·POST /owner/restaurants`, `PATCH /owner/restaurants/:id`, `POST /owner/restaurants/:id/menus`, `PATCH·DELETE /owner/restaurants/:id/menus/:menuId` (multipart `image`) |
+| pricing | `POST /price-compare`, `GET·POST /admin/platforms`, `PATCH·DELETE /admin/platforms/:id`, `GET·PUT /admin/platforms/:id/listings`, `DELETE /admin/platforms/:id/listings/:restaurantId`, `GET·PUT /admin/menu-prices`, `DELETE /admin/menu-prices/:menuId/:platformId`, `GET /admin/guarantees` |
+| order | `POST·GET /orders`, `GET /orders/:id`, `POST /orders/:id/review`, `GET /owner/orders`, `POST /owner/orders/:id/{accept\|reject\|cooked}` |
+| delivery | `GET /rider/deliveries/{available\|mine}`, `POST /rider/deliveries/:id/{accept\|pickup\|complete}`, `PUT /rider/deliveries/:id/location`, `GET /orders/:id/delivery`, `GET /orders/:id/delivery/location` |
+| settlement | `POST /admin/settlements/{restaurant\|rider}`, `PATCH /admin/settlements/:type/:id/paid`, `GET /admin/settlements`, `GET /admin/settlement-targets`, `GET /admin/remainders`, `GET /owner/settlements`, `GET /rider/settlements` |
 
 ## 팀원
 
@@ -159,7 +290,7 @@ bigyo-eat/
 
 ## 확인이 필요한 설계 사항
 
-- **관리자:** 사용자 역할에는 있지만 ERD에는 관리자 테이블이 없습니다.
-- **배달료:** 배달 생성 시 라이더 지급 배달료를 기록하지만 금액을 정하는 규칙이 없습니다.
+- **관리자:** 사용자 역할에는 있지만 ERD에는 관리자 테이블이 없습니다. → 구현은 SPEC §12 제안대로 환경변수 계정 1개를 사용합니다.
+- **배달료:** 배달 생성 시 라이더 지급 배달료를 기록하지만 금액을 정하는 규칙이 없습니다. → 구현은 시연용 고정값 3,000원을 사용합니다.
 
 그 밖의 결정 사항과 제안안은 [SPEC.md](SPEC.md) 12장에 정리되어 있습니다.

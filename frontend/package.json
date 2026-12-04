@@ -1,0 +1,22 @@
+{
+  "name": "bigyo-eat-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "비교잇 웹 UI (React) — 고객·점주·라이더·관리자",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.4.6"
+  }
+}
