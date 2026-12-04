@@ -1,0 +1,27 @@
+{
+  "name": "bigyo-eat-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "비교잇 최저가 보장 배달 플랫폼 API (Node.js + Express + PostgreSQL)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:reset": "node scripts/db-reset.js",
+    "test": "node --test \"test/*.test.js\"",
+    "e2e": "node scripts/e2e.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  }
+}

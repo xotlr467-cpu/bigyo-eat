@@ -1,0 +1,70 @@
+# 비교잇 원클릭 로컬 시연
+#   시작/재시작:  docker compose up --build -d --wait   → http://localhost:8080
+#   중지(데이터 유지): docker compose down
+#   데이터 초기화(주의, 삭제됨): docker compose down -v
+# 아래 값은 모두 로컬 시연 전용이다. 인터넷에 공개하는 배포에 그대로 쓰지 말 것.
+name: bigyo-eat
+
+services:
+  db:
+    # postgres:17-alpine + 기존 schema.sql·seed.sql (Dockerfile 의 db 단계)
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: db
+    image: bigyo-eat-db:local
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bigyo_eat
+      POSTGRES_USER: bigyo
+      POSTGRES_PASSWORD: bigyo-local-demo
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      TZ: Asia/Seoul
+    volumes:
+      # 스키마·시드는 이 볼륨이 비어 있는 첫 실행에만 적용된다. 이후 재시작·재빌드에서는 기존 데이터를 그대로 쓴다.
+      - pgdata:/var/lib/postgresql/data
+    # 포트를 호스트에 공개하지 않는다 (앱 컨테이너만 내부 네트워크로 접속)
+    healthcheck:
+      # 초기화 중 임시 서버는 TCP를 열지 않으므로, TCP 확인은 초기화(스키마·시드)가 끝난 뒤에만 성공한다
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bigyo -d bigyo_eat"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: bigyo-eat-app:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATABASE_URL: postgresql://bigyo:bigyo-local-demo@db:5432/bigyo_eat
+      JWT_SECRET: bigyo-local-demo-jwt-secret-not-for-production
+      JWT_EXPIRES_IN: 12h
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin1234
+      UPLOAD_DIR: uploads
+      CORS_ORIGIN: http://localhost:${BIGYO_PORT:-8080}
+    volumes:
+      - uploads:/app/backend/uploads
+    # 기본은 이 컴퓨터에서만 접속(127.0.0.1). 포트는 BIGYO_PORT, 바인드 주소는 BIGYO_BIND 로 변경 가능
+    ports:
+      - "${BIGYO_BIND:-127.0.0.1}:${BIGYO_PORT:-8080}:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pgdata:
+  uploads:
