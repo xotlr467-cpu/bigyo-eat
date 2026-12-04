@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
-import { Alert, Badge, Empty, useLoad } from '../../components/common.jsx';
+import { Alert, Badge, Empty, Img, useLoad } from '../../components/common.jsx';
+import { restaurantPhoto } from '../../food-photos.js';
 import { dateTime, won } from '../../format.js';
 
 export default function Orders() {
@@ -14,6 +15,7 @@ export default function Orders() {
       <div className="stack">
         {data?.map((o) => (
           <Link key={o.order_id} to={`/orders/${o.order_id}`} className="card order-row">
+            <Img src={restaurantPhoto({ restaurant_id: o.restaurant_id, image_path: o.restaurant_image_path })} alt="" className="order-thumb" />
             <div className="grow">
               <div className="row gap">
                 <strong>{o.restaurant_name}</strong>
@@ -23,7 +25,7 @@ export default function Orders() {
               </div>
               <div className="muted small">#{o.order_id} · {dateTime(o.ordered_at)} · {o.items_summary}</div>
             </div>
-            <strong>{won(o.final_amount)}</strong>
+            <strong className="order-amount">{won(o.final_amount)}</strong>
           </Link>
         ))}
       </div>

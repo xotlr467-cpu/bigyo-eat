@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { Alert, Badge, useAction, useLoad } from '../../components/common.jsx';
@@ -100,10 +101,10 @@ export default function OrderDetail() {
 
   return (
     <>
-      <Link to="/orders" className="muted small">← 주문 내역</Link>
+      <Link to="/orders" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> 주문 내역</Link>
       {location.state?.justOrdered && <Alert kind="success">결제가 완료되었습니다. 점주가 주문을 확인하고 있습니다.</Alert>}
       <div className="row between wrap">
-        <h1>{o.restaurant_name} <span className="muted">#{o.order_id}</span></h1>
+        <h1 className="order-title">{o.restaurant_name} <span className="muted">#{o.order_id}</span></h1>
         <div className="row gap"><Badge>{o.order_status}</Badge><Badge>{o.payment_status}</Badge></div>
       </div>
       <Progress status={o.order_status} />
@@ -127,20 +128,24 @@ export default function OrderDetail() {
 
         <section className="card">
           <h2>결제 내역</h2>
-          <table className="table">
-            <thead><tr><th>메뉴</th><th className="num">수량</th><th className="num">주문단가</th><th className="num">금액</th></tr></thead>
-            <tbody>
-              {o.items.map((it) => (
-                <tr key={it.menu_id}><td>{it.name}</td><td className="num">{it.quantity}</td><td className="num">{won(it.unit_price)}</td><td className="num">{won(it.amount)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <dl className="kv">
-            <dt>메뉴금액</dt><dd>{won(o.menu_amount)}</dd>
-            <dt>배달팁</dt><dd>{won(o.delivery_tip)}</dd>
-            <dt>최저가 보장 할인</dt><dd>−{won(g?.guarantee_amount ?? 0)}</dd>
+          <div className="table-scroll">
+            <table className="table">
+              <thead><tr><th>메뉴</th><th className="num">수량</th><th className="num">주문단가</th><th className="num">금액</th></tr></thead>
+              <tbody>
+                {o.items.map((it) => (
+                  <tr key={it.menu_id}><td>{it.name}</td><td className="num">{it.quantity}</td><td className="num">{won(it.unit_price)}</td><td className="num">{won(it.amount)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <dl className="bill">
+            <div><dt>메뉴금액</dt><dd>{won(o.menu_amount)}</dd></div>
+            <div><dt>배달팁</dt><dd>{won(o.delivery_tip)}</dd></div>
+            <div className={g?.guarantee_amount > 0 ? 'discount' : ''}>
+              <dt>최저가 보장 할인</dt><dd>{g?.guarantee_amount > 0 ? `−${won(g.guarantee_amount)}` : won(0)}</dd>
+            </div>
+            <div className="final-amount"><dt>최종결제금액</dt><dd>{won(o.final_amount)}</dd></div>
           </dl>
-          <div className="final-amount"><span>최종결제금액</span><strong>{won(o.final_amount)}</strong></div>
           {g && (
             <>
               <h3>주문 당시 가격 비교 결과</h3>
@@ -160,7 +165,9 @@ export default function OrderDetail() {
       {o.review && (
         <section className="card">
           <h2>내 리뷰</h2>
-          <span className="stars">{'★'.repeat(o.review.rating)}{'☆'.repeat(5 - o.review.rating)}</span>
+          <span className="stars" role="img" aria-label={`평점 5점 만점에 ${o.review.rating}점`}>
+            {'★'.repeat(o.review.rating)}<span className="stars-off">{'★'.repeat(5 - o.review.rating)}</span>
+          </span>
           {o.review.content && <p>{o.review.content}</p>}
           <span className="muted small">{dateTime(o.review.created_at)}</span>
         </section>

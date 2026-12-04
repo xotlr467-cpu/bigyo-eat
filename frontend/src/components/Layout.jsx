@@ -1,4 +1,6 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { LogOut, Utensils } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_LABEL, useAuth } from '../auth.jsx';
 
 const NAV = {
@@ -11,16 +13,23 @@ const NAV = {
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const items = user ? NAV[user.role] : [['/', '음식점']];
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">본문 바로가기</a>
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
-            <span className="brand-mark">비</span>
-            <span>비교잇<small>최저가 보장 배달</small></span>
+            <span className="brand-mark"><Utensils size={19} aria-hidden="true" /></span>
+            <span>비교잇</span>
           </Link>
-          <nav className="nav">
+          <nav className="nav" aria-label="주 메뉴">
             {items.map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/' || to === '/rider'}>{label}</NavLink>
             ))}
@@ -29,8 +38,10 @@ export default function Layout({ children }) {
             {user ? (
               <>
                 <span className="role-chip">{ROLE_LABEL[user.role]}</span>
-                <span className="muted">{user.name}</span>
-                <button type="button" className="btn ghost sm" onClick={() => { logout(); navigate('/login'); }}>로그아웃</button>
+                <span className="muted account-name">{user.name}</span>
+                <button type="button" className="btn ghost sm" onClick={() => { logout(); navigate('/login'); }}>
+                  <LogOut size={15} aria-hidden="true" />로그아웃
+                </button>
               </>
             ) : (
               <>
@@ -41,8 +52,13 @@ export default function Layout({ children }) {
           </div>
         </div>
       </header>
-      <main className="container">{children}</main>
-      <footer className="footer">데이터베이스설계 7분반 4조 · 비교잇 시연용 (모의 결제·모의 타사 가격)</footer>
+      <main id="main-content" tabIndex={-1} className="container">{children}</main>
+      <footer className="footer">
+        <div className="footer-inner">
+          <Link to="/">비교잇</Link>
+          <span>시연 서비스 · 모의 결제 및 가격 데이터</span>
+        </div>
+      </footer>
     </div>
   );
 }

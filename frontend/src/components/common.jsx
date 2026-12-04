@@ -1,5 +1,6 @@
 // 공통 UI 조각
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Utensils } from 'lucide-react';
 
 const STATUS_TONE = {
   결제완료: 'blue', 조리중: 'amber', 조리완료: 'violet', 배달중: 'teal', 배달완료: 'green', 거절: 'red',
@@ -22,8 +23,11 @@ export function Empty({ children }) {
 }
 
 export function Img({ src, alt, className }) {
-  if (!src) return <div className={`img-placeholder ${className || ''}`} aria-hidden="true">🍽</div>;
-  return <img src={src} alt={alt} className={className} loading="lazy" />;
+  const [failedSource, setFailedSource] = useState(null);
+  if (!src || failedSource === src) {
+    return <div className={`img-placeholder ${className || ''}`} aria-hidden="true"><Utensils size="1em" /></div>;
+  }
+  return <img src={src} alt={alt} className={className} loading="lazy" decoding="async" onError={() => setFailedSource(src)} />;
 }
 
 /** 비동기 데이터 로드 훅 */
