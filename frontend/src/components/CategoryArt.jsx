@@ -40,13 +40,17 @@ function Chicken() {
 }
 
 function Korean() {
-  // 밥 공기 + 숟가락
+  // 돌솥비빔밥: 검은 돌솥 + 나물 + 달걀
   return (
     <g {...s}>
-      <path d="M10 18c0-6 20-6 20 0" fill="#fff" />
-      <path d="M7 19h26c0 7-5.8 12.5-13 12.5S7 26 7 19Z" fill="var(--cobalt)" />
-      <path d="M31 8l-6 9" />
-      <ellipse cx="32" cy="7" rx="2.2" ry="3" fill="#C9D3F5" transform="rotate(35 32 7)" />
+      <path d="M5 19h30c0 7.5-6.7 13-15 13S5 26.5 5 19Z" fill="#2B2E36" />
+      <path d="M7 19c1.5-5 24.5-5 26 0Z" fill="#FFF7EA" />
+      <path d="M9 18.5c1-2.4 4-3.4 6-2.6" stroke="#3FA34D" strokeWidth="2.2" fill="none" />
+      <path d="M25 15.6c2.4-.4 5 .8 6 2.8" stroke="#F07A2F" strokeWidth="2.2" fill="none" />
+      <ellipse cx="20" cy="16.4" rx="5.4" ry="3.2" fill="#fff" />
+      <circle cx="20.4" cy="16.2" r="1.9" fill="#FFB41F" stroke="none" />
+      <path d="M33 21h3.5" />
+      <path d="M3.5 21H7" />
     </g>
   );
 }
@@ -100,12 +104,46 @@ function Western() {
 }
 
 function Cafe() {
+  // 딸기 생크림 케이크 조각
   return (
     <g {...s}>
-      <path d="M9 14h18l-2 17c-.2 1.4-1.3 2-2.6 2h-8.8c-1.3 0-2.4-.6-2.6-2Z" fill="#fff" />
-      <path d="M10 19h16l-1.2 10H11.2Z" fill="#8A5636" />
-      <path d="M27 17h2.5a3.5 3.5 0 0 1 0 7H26" fill="none" />
-      <path d="M15 10c-1.5-2 1.5-3 0-5M20 10c-1.5-2 1.5-3 0-5" stroke="#9DB0F0" />
+      <path d="M6 20l24-8v18H6Z" fill="#FFE7A8" />
+      <path d="M6 20l24-8 4 2-24 8Z" fill="#fff" />
+      <path d="M6 20v10h4V22Z" fill="#fff" />
+      <path d="M10 25.5h20" stroke="#F4B6C0" strokeWidth="2.4" />
+      <circle cx="14" cy="25.5" r="1.4" fill="#E5374A" stroke="none" />
+      <circle cx="21" cy="25.5" r="1.4" fill="#E5374A" stroke="none" />
+      <path d="M27 13.6c-2.4-1-3.2-4-1.2-5.8 1.4 1.1 3.4 1.2 4.6.1 1 2.4-.6 5.5-3.4 5.7Z" fill="#E5374A" />
+      <path d="M27 8l-.6-2.4M27.2 7.4l2.2-1.4" stroke="#3FA34D" />
+    </g>
+  );
+}
+
+function Salad() {
+  // 닭가슴살 샐러드 볼
+  return (
+    <g {...s}>
+      <path d="M10 17c-1-4.5 3.5-7 6-4.5 1-3.6 6.6-3.6 7.6 0 2.4-2.4 7.4 0 6.4 4.5Z" fill="#62B85A" />
+      <path d="M14 15.8c2-1.6 3.6-1.6 5 .2" stroke="#2F7F3A" strokeWidth="1.3" fill="none" />
+      <rect x="18" y="11.5" width="11" height="4.6" rx="2.3" fill="#F2D3A6" transform="rotate(-12 23.5 13.8)" />
+      <circle cx="12.6" cy="15" r="2.6" fill="#E5374A" />
+      <path d="M5 18h30c0 7.2-6.7 13-15 13S5 25.2 5 18Z" fill="#fff" />
+      <path d="M11 24.5c5 1.6 13 1.6 18 0" stroke="#9DB0F0" strokeWidth="1.4" fill="none" />
+    </g>
+  );
+}
+
+function Asian() {
+  // 쌀국수: 맑은 국물 + 고수 + 라임 + 젓가락
+  return (
+    <g {...s}>
+      <path d="M22 4l-4 13M28 5l-7 12" />
+      <path d="M5 18h30c0 7.2-6.7 13-15 13S5 25.2 5 18Z" fill="#fff" />
+      <path d="M7.5 18.4c3-2.2 22-2.2 25 0" fill="#F4E3B5" />
+      <path d="M11 18c2.5 1.4 5 1.4 7.5 0s5-1.4 7.5 0" stroke="#E6D29A" strokeWidth="1.3" fill="none" />
+      <circle cx="13" cy="16.2" r="1.7" fill="#3FA34D" />
+      <path d="M27 14.4a3.4 3.4 0 0 1 5.4 3.4Z" fill="#B7DB4E" />
+      <path d="M10 25h20" stroke="#E2553A" strokeWidth="1.8" />
     </g>
   );
 }
@@ -134,20 +172,27 @@ function Bowl() {
 
 const MAP = [
   [/분식|떡볶이|김밥/, Bunsik],
+  [/샐러드|포케|비건/, Salad],
+  [/아시안|쌀국수|베트남|태국|팟타이/, Asian],
   [/치킨|닭/, Chicken],
   [/중식|중국|짜장|짬뽕/, Chinese],
   [/일식|초밥|돈까스|돈가스|회/, Japanese],
   [/피자/, Pizza],
   [/양식|버거|햄버거|패스트/, Western],
-  [/카페|디저트|커피|베이커리/, Cafe],
+  [/카페|디저트|커피|베이커리|케이크/, Cafe],
   [/족발|보쌈/, Jokbal],
-  [/한식|백반|국밥|찌개|덮밥/, Korean],
+  [/한식|백반|국밥|찌개|덮밥|비빔밥/, Korean],
 ];
 
-export default function CategoryArt({ category }) {
-  const Art = category === '' ? All : (MAP.find(([re]) => re.test(category))?.[1] || Bowl);
+export function categoryArtFor(category) {
+  if (category === '') return All;
+  return MAP.find(([re]) => re.test(category || ''))?.[1] || Bowl;
+}
+
+export default function CategoryArt({ category, size = 40, className = '' }) {
+  const Art = categoryArtFor(category);
   return (
-    <svg className="category-art" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+    <svg className={`category-art ${className}`.trim()} viewBox="0 0 40 40" width={size} height={size} aria-hidden="true" focusable="false">
       <Art />
     </svg>
   );

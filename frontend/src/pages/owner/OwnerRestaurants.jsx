@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, toForm } from '../../api.js';
 import { Alert, Empty, Img, useAction, useLoad } from '../../components/common.jsx';
 import ImageInput from '../../components/ImageInput.jsx';
+import { menuPhoto, restaurantPhoto } from '../../food-photos.js';
 import { won } from '../../format.js';
 
 const EMPTY_R = { name: '', category: '', address: '', delivery_tip: 0 };
@@ -25,7 +26,7 @@ function RestaurantForm({ initial, onSubmit, busy, submitLabel, onCancel }) {
   );
 }
 
-function MenuRow({ restaurantId, menu, act, reload }) {
+function MenuRow({ restaurantId, category, menu, act, reload }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(menu.name);
   const [price, setPrice] = useState(menu.price);
@@ -48,7 +49,7 @@ function MenuRow({ restaurantId, menu, act, reload }) {
   }
   return (
     <div className="card menu-item">
-      <Img src={menu.image_path} alt={menu.name} className="menu-thumb" />
+      <Img src={menuPhoto(menu)} alt={menu.name} className="menu-thumb" category={category} />
       <div className="grow"><strong>{menu.name}</strong><div>{won(menu.price)}</div>{menu.used_in_orders && <span className="muted small">주문 이력 있음 (삭제 불가)</span>}</div>
       <button type="button" className="btn ghost sm" onClick={() => setEditing(true)}>수정</button>
       <button type="button" className="btn danger sm" disabled={act.busy || menu.used_in_orders}
@@ -117,7 +118,7 @@ export default function OwnerRestaurants() {
               }} />
           ) : (
             <div className="restaurant-head">
-              <Img src={r.image_path} alt={r.name} className="cover" />
+              <Img src={restaurantPhoto(r)} alt={r.name} className="cover" category={r.category} />
               <div className="grow">
                 <h2>{r.name} <span className="muted small">#{r.restaurant_id}</span></h2>
                 <p className="muted">{r.category} · {r.address}</p>
@@ -128,7 +129,7 @@ export default function OwnerRestaurants() {
           )}
           <h3>메뉴</h3>
           <div className="menu-list">
-            {r.menus.map((m) => <MenuRow key={m.menu_id} restaurantId={r.restaurant_id} menu={m} act={act} reload={reload} />)}
+            {r.menus.map((m) => <MenuRow key={m.menu_id} restaurantId={r.restaurant_id} category={r.category} menu={m} act={act} reload={reload} />)}
           </div>
           <NewMenu restaurantId={r.restaurant_id} act={act} reload={reload} />
         </section>

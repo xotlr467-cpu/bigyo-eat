@@ -1,6 +1,7 @@
 // 공통 UI 조각
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { illustrations } from '../food-photos.js';
+import CategoryArt from './CategoryArt.jsx';
 
 const STATUS_TONE = {
   결제완료: 'blue', 조리중: 'amber', 조리완료: 'violet', 배달중: 'teal', 배달완료: 'green', 거절: 'red',
@@ -22,9 +23,17 @@ export function Empty({ children }) {
   return <div className="empty">{children}</div>;
 }
 
-export function Img({ src, alt, className }) {
+export function Img({ src, alt, className, category }) {
   const [failedSource, setFailedSource] = useState(null);
   if (!src || failedSource === src) {
+    // 카테고리를 알면 해당 음식 일러스트 타일로, 모르면 기본 그릇 이미지로 대체
+    if (category !== undefined) {
+      return (
+        <span className={`img-art ${className || ''}`} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true}>
+          <CategoryArt category={category || '기타'} size={48} />
+        </span>
+      );
+    }
     return <img src={illustrations.bowl} alt="" aria-hidden="true" className={`img-placeholder ${className || ''}`} />;
   }
   return <img src={src} alt={alt} className={className} loading="lazy" decoding="async" onError={() => setFailedSource(src)} />;

@@ -87,3 +87,58 @@ test('초기화 후 검증 실패: ROLLBACK', async () => {
   await assert.rejects(bootstrapDatabase(pool, { sql, log: () => {} }), /검증/);
   assert.ok(log.includes('ROLLBACK') && !log.includes('COMMIT'));
 });
+
+// ===== 확장 시연 카탈로그 (demo-catalog.sql) =====
+const withCatalog = { ...sql, catalog: '-- catalog' };
+const stepsOf = (log) => log.map((q) => (Array.isArray(q) ? q[0] : q))
+  .map((q) => (/pg_namespace/.test(q) ? 'INSPECT' : /business_registration_number/.test(q) ? 'MARKER' : q));
+
+function fakePoolWith(states, { marker = false, failOn } = {}) {
+  const log = [];
+  let i = 0;
+  const client = {
+    async query(text, params) {
+      log.push(params ? [text, params] : text);
+      if (text === failOn) throw new Error('boom');
+      if (/pg_namespace/.test(text)) return { rows: [states[Math.min(i++, states.length - 1)]] };
+      if (/business_registration_number/.test(text)) return { rows: [{ present: marker }] };
+      return { rows: [] };
+    },
+    release() { log.push('RELEASE'); },
+  };
+  return { log, pool: { connect: async () => client } };
+}
+
+test('실제 demo-catalog.sql: 안전 검사 통과, 자체 BEGIN/COMMIT 제거', () => {
+  const { catalog } = loadBootstrapSql();
+  assert.doesNotMatch(catalog, /^\s*(BEGIN|COMMIT)\s*;/im);
+  assert.doesNotMatch(catalog, /client_encoding/i);
+  assert.match(catalog, /ON CONFLICT DO NOTHING/);
+});
+
+test('빈 DB + 카탈로그: schema → seed → catalog 를 같은 트랜잭션에서 적용', async () => {
+  const { pool, log } = fakePoolWith([EMPTY, COMPLETE]);
+  assert.equal(await bootstrapDatabase(pool, { sql: withCatalog, log: () => {} }), 'initialized');
+  assert.deepEqual(stepsOf(log), ['BEGIN', 'SELECT pg_advisory_xact_lock($1)', 'INSPECT', '-- schema', '-- seed', '-- catalog', 'INSPECT', 'COMMIT', 'RELEASE']);
+});
+
+test('기존 DB, 카탈로그 없음: schema·seed 없이 catalog 만 한 번 추가', async () => {
+  const { pool, log } = fakePoolWith([COMPLETE], { marker: false });
+  assert.equal(await bootstrapDatabase(pool, { sql: withCatalog, log: () => {} }), 'existing');
+  assert.deepEqual(stepsOf(log), ['BEGIN', 'SELECT pg_advisory_xact_lock($1)', 'INSPECT', 'MARKER', '-- catalog', 'COMMIT', 'RELEASE']);
+});
+
+test('기존 DB, 카탈로그 이미 있음: 아무것도 다시 넣지 않음', async () => {
+  const { pool, log } = fakePoolWith([COMPLETE], { marker: true });
+  assert.equal(await bootstrapDatabase(pool, { sql: withCatalog, log: () => {} }), 'existing');
+  assert.deepEqual(stepsOf(log), ['BEGIN', 'SELECT pg_advisory_xact_lock($1)', 'INSPECT', 'MARKER', 'COMMIT', 'RELEASE']);
+});
+
+test('기존 DB, 카탈로그 실패: ROLLBACK 후 서버는 계속 시작 (existing)', async () => {
+  const { pool, log } = fakePoolWith([COMPLETE], { marker: false, failOn: '-- catalog' });
+  const msgs = [];
+  assert.equal(await bootstrapDatabase(pool, { sql: withCatalog, log: (m) => msgs.push(m) }), 'existing');
+  assert.ok(log.includes('ROLLBACK') && !log.includes('COMMIT'));
+  assert.equal(log.at(-1), 'RELEASE');
+  assert.ok(msgs.some((m) => /건너뜁니다/.test(m) && /boom/.test(m)));
+});

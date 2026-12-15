@@ -5,10 +5,11 @@
 ARG NODE_IMAGE=node:22-alpine
 ARG POSTGRES_IMAGE=postgres:17-alpine
 
-# 0) DB 이미지: 기존 schema.sql·seed.sql 을 초기화 스크립트로 포함 (데이터 볼륨이 비어 있는 첫 실행에만 실행됨)
+# 0) DB 이미지: schema.sql·seed.sql·demo-catalog.sql 을 초기화 스크립트로 포함 (데이터 볼륨이 비어 있는 첫 실행에만 이름 순서대로 실행됨)
 FROM ${POSTGRES_IMAGE} AS db
 COPY --chmod=0444 backend/src/db/schema.sql /docker-entrypoint-initdb.d/01-schema.sql
 COPY --chmod=0444 backend/src/db/seed.sql /docker-entrypoint-initdb.d/02-seed.sql
+COPY --chmod=0444 backend/src/db/demo-catalog.sql /docker-entrypoint-initdb.d/03-demo-catalog.sql
 
 # 1) 프론트엔드 빌드 (Vite → frontend/dist)
 FROM ${NODE_IMAGE} AS frontend-build

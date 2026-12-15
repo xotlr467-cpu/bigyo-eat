@@ -131,7 +131,7 @@ bigyo-eat/
 │   └── src/
 │       ├── config/        DB 접속 정보, 환경변수
 │       ├── constants/     수수료율·보장 기준 등 상수
-│       ├── db/            schema.sql, seed.sql, NAMING.md(한글↔영문), DB 연결·트랜잭션
+│       ├── db/            schema.sql, seed.sql, demo-catalog.sql(확장 시연 데이터), NAMING.md(한글↔영문), DB 연결·트랜잭션
 │       ├── middlewares/   인증, 권한, 에러 처리
 │       ├── utils/
 │       └── modules/
@@ -142,7 +142,7 @@ bigyo-eat/
 │           ├── order/       주문·결제, 접수·조리, 리뷰 작성
 │           ├── delivery/    배차, 배달, GPS 위치
 │           └── settlement/  음식점·라이더 정산
-│   ├── scripts/           db-reset.js(스키마+시드), e2e.js(SPEC §11 시나리오)
+│   ├── scripts/           db-reset.js(스키마+시드+카탈로그), db-catalog.js(기존 DB에 카탈로그만 추가), e2e.js(SPEC §11 시나리오)
 │   ├── test/              가격 비교 판정 단위 테스트
 │   └── uploads/           업로드 이미지 (로컬 저장)
 ├── frontend/              React(Vite) 웹 UI — src/pages/{customer,owner,rider,admin}
@@ -174,7 +174,7 @@ docker compose up --build -d --wait
 | **데이터 초기화 (주문·업로드 이미지 모두 삭제)** | `docker compose down -v` 후 다시 `docker compose up --build -d --wait` |
 
 - 구성: `db`(PostgreSQL 17) + `app`(React 빌드를 Express가 함께 제공) 두 컨테이너. 주문 데이터는 `pgdata`, 업로드 이미지는 `uploads` named volume에 저장됩니다.
-- 스키마·시드(`backend/src/db/schema.sql`, `seed.sql`)는 **DB 볼륨이 비어 있는 첫 실행에만** 적용됩니다. 일반적인 `down` → `up`, 재부팅, 코드 수정 후 `--build` 재실행으로는 데이터가 초기화되지 않습니다. 시드 상태로 되돌리려면 위 표의 데이터 초기화 명령을 쓰세요.
+- 스키마·시드·확장 카탈로그(`backend/src/db/schema.sql`, `seed.sql`, `demo-catalog.sql`)는 **DB 볼륨이 비어 있는 첫 실행에만** 적용됩니다. 이미 만들어 둔 볼륨에 카탈로그만 추가하려면 아래 [확장 시연 데이터](#확장-시연-데이터-음식점-12곳)의 Docker 명령을 쓰세요. 일반적인 `down` → `up`, 재부팅, 코드 수정 후 `--build` 재실행으로는 데이터가 초기화되지 않습니다. 시드 상태로 되돌리려면 위 표의 데이터 초기화 명령을 쓰세요.
 - 앱은 DB가 준비(health check 통과)된 뒤에 시작하며, `--wait`는 두 컨테이너가 모두 healthy가 될 때까지 기다립니다.
 - PostgreSQL 포트는 호스트에 공개하지 않습니다. 앱도 기본적으로 이 컴퓨터(127.0.0.1)에서만 접속됩니다.
 - 로그인 계정은 아래 [시연 계정](#시연-계정-비밀번호-password123)과 같고, 관리자는 `admin` / `admin1234` 입니다. `compose.yaml`의 DB 비밀번호·JWT 비밀키·관리자 비밀번호는 **로컬 시연 전용 값**이므로 외부에 공개하는 서버에 그대로 쓰지 마세요.
@@ -203,10 +203,12 @@ createdb -E UTF8 bigyo_eat                 # 또는 psql: CREATE DATABASE bigyo_
 cd backend
 npm install
 cp .env.example .env                       # DATABASE_URL, JWT_SECRET, ADMIN_USERNAME/ADMIN_PASSWORD 수정
-npm run db:reset                           # schema.sql + seed.sql 적용 (기존 테이블을 지우고 다시 만듦)
+npm run db:reset                           # schema.sql + seed.sql + demo-catalog.sql 적용 (기존 테이블을 지우고 다시 만듦)
 ```
 
-psql로 직접 적용해도 됩니다: `psql "$DATABASE_URL" -f src/db/schema.sql && psql "$DATABASE_URL" -f src/db/seed.sql`
+psql로 직접 적용해도 됩니다: `psql "$DATABASE_URL" -f src/db/schema.sql && psql "$DATABASE_URL" -f src/db/seed.sql && psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f src/db/demo-catalog.sql`
+
+이미 쓰던 DB(주문 데이터 유지)에는 카탈로그만 추가합니다: `npm run db:catalog` (지우거나 덮어쓰지 않음, 여러 번 실행해도 같음)
 
 #### 2. 백엔드 API (기본 http://localhost:4000/api)
 
@@ -231,7 +233,9 @@ npm run dev        # 백엔드 주소가 다르면 VITE_BACKEND_URL=http://local
 
 ```bash
 cd backend
-npm test                                   # 가격 비교 판정 단위 테스트 (DB 불필요)
+npm test                                   # 단위 테스트 (DB 불필요)
+# 카탈로그를 실제 PostgreSQL 에서 검증 (전용 테스트 DB 권장, 그 안의 임시 스키마만 만들고 지움)
+DEMO_CATALOG_TEST_DATABASE_URL=postgresql://localhost:5432/bigyo_test npm test
 npm run db:reset && npm start              # 깨끗한 시드 상태에서 서버 실행 후, 다른 터미널에서
 API_URL=http://localhost:4000/api npm run e2e   # SPEC §11 시나리오 1~11 (실제 API + PostgreSQL)
 ```
@@ -246,7 +250,7 @@ API_URL=http://localhost:4000/api npm run e2e   # SPEC §11 시나리오 1~11 (�
 
 - **보호:** `/api/health`(헬스체크)를 제외한 화면·API·업로드 이미지 전체가 시연 비밀번호로 잠깁니다. 통과하면 7일짜리 HttpOnly·Secure 쿠키가 발급되며, 로그인(JWT)은 그대로 따로 필요합니다. 비밀번호를 바꾸면(Environment에서 수정) 기존 쿠키는 모두 무효가 됩니다.
 - **관리자 계정:** 아이디 `admin`, 비밀번호는 **무작위 생성**(`admin1234` 아님). Dashboard → `bigyo-eat` 서비스 → **Environment** → `ADMIN_PASSWORD` 값을 확인해 팀에 전달하세요. 다른 시연 계정은 아래 표와 같습니다(비밀번호 `password123`).
-- **DB 초기화:** 첫 시작 때 DB가 **완전히 비어 있으면** `schema.sql`+`seed.sql`을 한 트랜잭션으로 한 번 적용합니다. 이후 재배포·재시작은 기존 데이터를 그대로 씁니다(DROP 서문은 적용하지 않음). 스키마가 일부만 있거나 다른 객체가 있으면 데이터 보호를 위해 서버가 시작되지 않으니 로그를 확인하세요.
+- **DB 초기화:** 첫 시작 때 DB가 **완전히 비어 있으면** `schema.sql`+`seed.sql`+`demo-catalog.sql`을 한 트랜잭션으로 한 번 적용합니다. 이후 재배포·재시작은 기존 데이터를 그대로 씁니다(DROP 서문은 적용하지 않음). 카탈로그가 생기기 전에 만든 DB라면 다음 시작 때 카탈로그만 **한 번** 추가합니다(INSERT만, 실패해도 롤백 후 서버는 정상 시작). 스키마가 일부만 있거나 다른 객체가 있으면 데이터 보호를 위해 서버가 시작되지 않으니 로그를 확인하세요.
 - **DB 보안:** 앱은 내부 주소로만 접속하고, DB 외부 접속은 차단(`ipAllowList: []`)되어 있습니다. `JWT_SECRET`도 자동 생성됩니다.
 - **무료 플랜 제한:** 웹 서비스는 15분간 요청이 없으면 잠들고, 다음 접속 때 깨어나는 데 1분 정도 걸립니다(시연 직전에 한 번 열어 두기). 무료 Postgres는 생성 후 **30일 뒤 만료**(용량 1GB, 워크스페이스당 1개)되므로 시연 일정에 맞춰 만드세요. 디스크가 유지되지 않아 **업로드한 이미지는 재배포·재시작 때 사라집니다**(DB 데이터는 유지).
 - 로컬 Docker·직접 실행 방식은 바뀌지 않습니다(시연 비밀번호 문은 Render에서만 켜짐).
@@ -264,6 +268,37 @@ API_URL=http://localhost:4000/api npm run e2e   # SPEC §11 시나리오 1~11 (�
 
 시드에는 업무분석서의 주문 1001(2026-10-13 배달완료, 미정산)이 들어 있어, 관리자 화면에서 2026년 10월 정산을 실행하면 음식점 20,700원 / 라이더 3,000원 / 플랫폼 잔여 800원을 확인할 수 있습니다.
 가격 비교 시나리오: 음식점 302에서 후라이드치킨 1개(10.00% 경계, 보장 적용), 양념치킨 1개(14.29%, 제외), 감자튀김 1개(당사최저가), 콜라(타사 가격 없음 → 비교가능플랫폼없음).
+
+### 확장 시연 데이터 (음식점 12곳)
+
+`backend/src/db/demo-catalog.sql`이 원본 시드 위에 음식점 10곳과 과거 이력을 더합니다. 원본 계정·가격·주문 1001·위 시나리오는 그대로이며, `npm run e2e` 29단계가 카탈로그를 넣은 DB에서도 그대로 통과합니다.
+
+| 음식점 | 카테고리 | 대표 메뉴 (메뉴 ID) | 배달팁 | 타 플랫폼 비교 성격 |
+| --- | --- | --- | ---: | --- |
+| 311 돌담비빔밥 | 한식 | 비빔밥 (4111) | 2,000 | 소량은 당사최저가, 대량 주문은 보장 |
+| 312 홍운반점 | 중식 | 짜장면 (4121) | 1,500 | A만 입점, 보장과 10% 초과가 섞임 |
+| 313 스시하루 | 일식 | 연어초밥 (4131) | 3,000 | 대부분 보장 |
+| 314 화덕공방 | 피자 | 페퍼로니피자 (4141) | 3,500 | B만 입점, 페퍼로니는 10% 초과 |
+| 315 버거스탠드 | 햄버거 | 치즈버거 (4151) | 2,500 | 항상 당사최저가 |
+| 316 그린볼 | 샐러드 | 닭가슴살샐러드 (4161) | 0 | 일부 메뉴 타사 가격 없음 → 비교가능플랫폼없음 |
+| 317 사이공키친 | 아시안 | 쌀국수 (4171) | 2,000 | 보장 |
+| 318 달콤제작소 | 카페·디저트 | 딸기케이크 (4181) | 3,000 | 케이크는 보장, 음료는 타사 가격 없음 |
+| 319 소담보쌈 | 족발·보쌈 | 보쌈 (4191) | 4,000 | 대부분 10% 초과(할인 없음) |
+| 320 골목떡볶이 | 분식 | 떡볶이 (4201) | 2,500 | 소액 보장 |
+
+- 메뉴 ID 규칙: `4` + 음식점 번호 뒤 두 자리 + `1~6` (예: 317의 메뉴는 4171~4176, 1번이 대표 메뉴). 음식점마다 메뉴 6개, 이미지 경로는 비워 두고 프론트가 ID로 대표 이미지를 고릅니다.
+- 계정(비밀번호 모두 `password123`, 가상 인물·가짜 번호): 점주 211~220 = 음식점 311~320 (로그인 ID 사업자번호 `211-81-10211` ~ `220-81-10220`), 고객 151~160 (`jiwoo.seo@bigyo.eat` 등, 배송지 651~660), 라이더 511~514 (`010-5555-0511` ~ `0514`, 514는 비활동).
+- 과거 주문 1101~1149 (2026-09-04 ~ 12-14): 모두 배달완료 또는 거절(2건)이며 **진행 중인 배달은 없습니다**. 음식점마다 배달완료 3건 이상, 리뷰 41건(평점 2~5). 금액·수수료·최저가 보장 판정(보장 25 / 10% 초과 10 / 당사최저가 9 / 비교불가 5)은 앱과 같은 계산으로 만들었고 테스트가 실제 DB에서 다시 확인합니다. 고객 101(`customer@bigyo.eat`)의 주문 내역에도 과거 주문 6건이 보입니다.
+- 정산 이력: 9·10월 지급완료, 11월 지급대기, 12월은 미정산(관리자 정산 대상으로 보임). 정산 ID는 3901~ / 4901~ 을 써서 시나리오 8의 4001 / 5001이 그대로 생성되고, 10월 미정산 거래는 여전히 주문 1001(음식점 301·라이더 501)뿐이며 음식점 302는 정산 0건입니다.
+- 안전성: 한 트랜잭션, `INSERT ... ON CONFLICT DO NOTHING`만 사용(DROP·DELETE·TRUNCATE 없음). 같은 ID가 이미 다른 데이터로 쓰이고 있으면 그 항목과 딸린 행만 건너뛰고 기존 행은 건드리지 않습니다. IDENTITY 시퀀스는 올리기만 합니다.
+
+| 적용 대상 | 방법 |
+| --- | --- |
+| 새로 만드는 로컬 DB | `npm run db:reset` (스키마+시드+카탈로그) |
+| 이미 쓰던 로컬 DB | `cd backend && npm run db:catalog` 또는 `psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f src/db/demo-catalog.sql` |
+| Docker 새 볼륨 | 자동 (`03-demo-catalog.sql`) |
+| Docker 기존 볼륨 | `docker compose cp backend/src/db/demo-catalog.sql db:/tmp/demo-catalog.sql` 후 `docker compose exec db psql -v ON_ERROR_STOP=1 -U bigyo -d bigyo_eat -f /tmp/demo-catalog.sql` (PowerShell·cmd·macOS 공통) |
+| Render | 자동 (빈 DB면 함께, 기존 DB면 카탈로그가 없을 때 한 번) |
 
 ### 구현 시 결정한 사항 (SPEC §12)
 
