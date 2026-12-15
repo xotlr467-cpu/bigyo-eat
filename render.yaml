@@ -1,0 +1,46 @@
+# 비교잇 Render 무료 배포 Blueprint (Dashboard → New → Blueprint → 이 저장소 선택)
+# - 웹: Dockerfile 의 마지막 단계(runtime) = React 빌드 + Express 를 같은 출처에서 제공
+# - DB: 무료 Render Postgres, 내부 주소(connectionString)로만 접속, 외부 접속 차단(ipAllowList: [])
+# - 빈 DB 면 첫 시작 때 schema.sql + seed.sql 을 한 번 자동 적용 (DB_AUTO_INIT). 기존 데이터는 지우지 않는다.
+# - /api/health 를 제외한 전체가 팀 시연 비밀번호(DEMO_PASSCODE)로 보호된다.
+databases:
+  - name: bigyo-eat-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: bigyo_eat
+    user: bigyo
+    ipAllowList: [] # 외부(인터넷) 접속 차단 — 같은 리전의 Render 서비스만 내부 주소로 접속
+
+services:
+  - type: web
+    name: bigyo-eat
+    runtime: docker
+    plan: free
+    region: singapore # DB 와 같은 리전이어야 내부 주소로 접속된다
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT # Render 가 이 포트로 트래픽을 보낸다
+        value: "10000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bigyo-eat-db
+          property: connectionString # 내부 주소 (외부 주소 아님)
+      - key: DB_AUTO_INIT
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD # 무작위 생성 — Dashboard → bigyo-eat → Environment 에서 확인
+        generateValue: true
+      - key: DEMO_PASSCODE # 팀 시연 비밀번호 (8자 이상) — Blueprint 생성 화면에서 직접 입력
+        sync: false
+      - key: UPLOAD_DIR
+        value: uploads

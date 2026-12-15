@@ -1,6 +1,6 @@
 // 공통 UI 조각
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Utensils } from 'lucide-react';
+import { illustrations } from '../food-photos.js';
 
 const STATUS_TONE = {
   결제완료: 'blue', 조리중: 'amber', 조리완료: 'violet', 배달중: 'teal', 배달완료: 'green', 거절: 'red',
@@ -25,7 +25,7 @@ export function Empty({ children }) {
 export function Img({ src, alt, className }) {
   const [failedSource, setFailedSource] = useState(null);
   if (!src || failedSource === src) {
-    return <div className={`img-placeholder ${className || ''}`} aria-hidden="true"><Utensils size="1em" /></div>;
+    return <img src={illustrations.bowl} alt="" aria-hidden="true" className={`img-placeholder ${className || ''}`} />;
   }
   return <img src={src} alt={alt} className={className} loading="lazy" decoding="async" onError={() => setFailedSource(src)} />;
 }

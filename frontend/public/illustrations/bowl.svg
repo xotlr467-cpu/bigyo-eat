@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="음식 일러스트">
+  <rect width="160" height="160" fill="#EEF2FF"/>
+  <ellipse cx="80" cy="128" rx="46" ry="9" fill="#16181D" opacity=".08"/>
+  <g fill="none" stroke="#9DB0F0" stroke-width="4" stroke-linecap="round">
+    <path d="M64 46 c-6 -8 6 -12 0 -22"/>
+    <path d="M80 42 c-6 -8 6 -12 0 -22"/>
+    <path d="M96 46 c-6 -8 6 -12 0 -22"/>
+  </g>
+  <path d="M30 70 L130 70 C130 100 108 122 80 122 C52 122 30 100 30 70 Z" fill="#1F4FE0" stroke="#16181D" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 70 L130 70" stroke="#16181D" stroke-width="3"/>
+  <path d="M34 62 C50 54 110 54 126 62 L126 70 L34 70 Z" fill="#FFFFFF" stroke="#16181D" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M46 84 C52 100 64 108 76 110" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+</svg>
