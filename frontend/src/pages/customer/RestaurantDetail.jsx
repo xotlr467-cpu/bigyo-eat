@@ -88,6 +88,20 @@ function RestaurantMenu({ id }) {
     el.focus({ preventScroll: true });
   };
 
+  // 모바일: 하단 장바구니 바가 방금 담은 메뉴 다음 줄을 가리지 않도록 필요한 만큼만 스크롤
+  const revealNextRow = (el) => {
+    const row = el?.closest('li');
+    if (!row) return;
+    const target = row.nextElementSibling || row;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const bar = document.querySelector('.mobile-cart');
+      if (!bar || getComputedStyle(bar).display === 'none') return;
+      const overlap = target.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12;
+      if (overlap > 0) window.scrollBy({ top: overlap, behavior: reduce ? 'auto' : 'smooth' });
+    }));
+  };
+
   const change = (menuId, delta) => setCart((c) => {
     const q = Math.max(0, Math.min(99, (c[menuId] || 0) + delta));
     return { ...c, [menuId]: q };
@@ -122,24 +136,29 @@ function RestaurantMenu({ id }) {
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const cover = restaurantPhoto(r);
+  const minPrice = r.menus.length ? Math.min(...r.menus.map((m) => m.price)) : null;
 
   return (
     <div className={`restaurant-detail ${isCustomer && itemCount > 0 ? 'has-cart-items' : ''}`}>
-      <Link to="/" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> 음식점 목록</Link>
+      <Link to="/#restaurants" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> 음식점 목록</Link>
       <div className="detail-layout">
         <div className="detail-main">
           <section className={`restaurant-intro ${cover ? '' : 'no-cover'}`} aria-labelledby="restaurant-name">
             {cover && <Img src={cover} alt="" className="detail-cover" />}
             <div className="restaurant-intro-body">
-              <span className="restaurant-kind">{r.category}</span>
-              <h1 id="restaurant-name">{r.name}</h1>
-              <div className="restaurant-meta">
-                <span><Bike size={17} aria-hidden="true" /> 배달팁 {won(r.delivery_tip)}</span>
-                {r.review_count > 0 && (
-                  <a href="#restaurant-reviews"><Star size={15} aria-hidden="true" /> {r.avg_rating} · 리뷰 {r.review_count}</a>
-                )}
+              <div className="intro-title">
+                <span className="restaurant-kind">{r.category}</span>
+                <h1 id="restaurant-name">{r.name}</h1>
+                <p className="restaurant-address"><MapPin size={15} aria-hidden="true" /> {r.address}</p>
               </div>
-              <p className="restaurant-address"><MapPin size={15} aria-hidden="true" /> {r.address}</p>
+              <dl className="intro-facts">
+                <div className="fact-main"><dt><Bike size={15} aria-hidden="true" /> 배달팁</dt><dd>{won(r.delivery_tip)}</dd></div>
+                <div>
+                  <dt><Star size={15} aria-hidden="true" /> 별점</dt>
+                  <dd>{r.review_count > 0 ? <a href="#restaurant-reviews">{r.avg_rating} <span>리뷰 {r.review_count}</span></a> : <span className="muted">리뷰 없음</span>}</dd>
+                </div>
+                {minPrice !== null && <div><dt>메뉴</dt><dd>{won(minPrice)}부터</dd></div>}
+              </dl>
             </div>
           </section>
 
@@ -159,7 +178,7 @@ function RestaurantMenu({ id }) {
                       </div>
                       {isCustomer && (
                         qty === 0 ? (
-                          <button type="button" className="btn ghost add-btn" onClick={() => change(m.menu_id, 1)} aria-label={`${m.name} 담기`}>
+                          <button type="button" className="btn outline add-btn" onClick={(e) => { change(m.menu_id, 1); revealNextRow(e.currentTarget); }} aria-label={`${m.name} 담기`}>
                             <Plus size={16} aria-hidden="true" /> 담기
                           </button>
                         ) : (

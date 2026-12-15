@@ -5,6 +5,7 @@ import cors from 'cors';
 import express from 'express';
 import { config } from './config/index.js';
 import { GPS_INTERVAL_MS } from './constants/index.js';
+import { createDemoGate } from './middlewares/demo-gate.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import customerRoutes from './modules/customer/customer.routes.js';
@@ -18,6 +19,20 @@ import { query } from './db/pool.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // Render 는 TLS 를 끝낸 프록시 뒤에서 동작한다 (req.ip·req.secure 를 X-Forwarded-* 로 판단)
+  if (config.onRender) app.set('trust proxy', 1);
+
+  // 팀 시연 비밀번호 문: Render 에서는 항상, 로컬은 DEMO_PASSCODE 를 지정했을 때만. /api/health 를 제외한 전부를 막는다.
+  if (config.demoGate.enabled) {
+    const gate = createDemoGate({
+      passcode: config.demoGate.passcode,
+      secret: config.jwtSecret,
+      secureCookie: config.demoGate.secureCookie,
+    });
+    app.use(gate.router);
+    app.use(gate.guard);
+  }
+
   app.use(cors({ origin: config.corsOrigin.split(',').map((s) => s.trim()) }));
   app.use(express.json({ limit: '100kb' }));
 

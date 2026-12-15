@@ -1,5 +1,6 @@
 // 이미지 선택(선택 사항) + 미리보기
 import { useEffect, useState } from 'react';
+import { illustrations } from '../food-photos.js';
 
 export default function ImageInput({ file, onChange, current, label = '이미지 (선택)' }) {
   const [url, setUrl] = useState(null);
@@ -14,7 +15,7 @@ export default function ImageInput({ file, onChange, current, label = '이미지
     <label className="field image-input">
       <span>{label}</span>
       <div className="row gap">
-        {shown ? <img src={shown} alt="미리보기" className="preview" /> : <div className="img-placeholder preview">🍽</div>}
+        {shown ? <img src={shown} alt="미리보기" className="preview" /> : <img src={illustrations.bowl} alt="" className="img-placeholder preview" />}
         <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(e) => onChange(e.target.files?.[0] || null)} />
       </div>
     </label>

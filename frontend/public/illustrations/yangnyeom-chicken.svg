@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="양념치킨 일러스트">
+  <rect width="160" height="160" fill="#EEF2FF"/>
+  <circle cx="28" cy="26" r="40" fill="#DCE4FF"/>
+  <ellipse cx="80" cy="122" rx="62" ry="18" fill="#16181D" opacity=".08"/>
+  <ellipse cx="80" cy="114" rx="64" ry="22" fill="#FFFFFF" stroke="#16181D" stroke-width="3"/>
+  <g transform="translate(80 96) scale(1.32) translate(-78 -82)">
+  <g stroke="#16181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- back drumstick: bone to upper right -->
+    <path d="M96 66 L118 38" fill="none" stroke-width="9"/>
+    <path d="M96 66 L118 38" fill="none" stroke="#FFF7EA" stroke-width="4"/>
+    <circle cx="117" cy="33" r="6" fill="#FFF7EA"/>
+    <circle cx="124" cy="39" r="6" fill="#FFF7EA"/>
+    <path d="M62 96 C50 80 60 58 80 56 C98 54 108 66 104 80 C100 96 76 108 62 96 Z" fill="#A9281B"/>
+    <!-- front drumstick: bone to upper left -->
+    <path d="M62 78 L36 52" fill="none" stroke-width="9"/>
+    <path d="M62 78 L36 52" fill="none" stroke="#FFF7EA" stroke-width="4"/>
+    <circle cx="31" cy="51" r="6" fill="#FFF7EA"/>
+    <circle cx="36" cy="45" r="6" fill="#FFF7EA"/>
+    <path d="M58 76 C74 66 100 74 104 92 C108 110 84 120 66 114 C48 108 44 86 58 76 Z" fill="#C3361F"/>
+  </g>
+  <g fill="none" stroke="#FF9A6B" stroke-width="4.5" stroke-linecap="round" opacity=".9">
+    <path d="M66 82 C74 78 84 78 92 82"/>
+    <path d="M70 66 C76 62 84 62 90 64"/>
+  </g>
+  <g fill="#FFF4D6" stroke="#16181D" stroke-width="1">
+    <ellipse cx="76" cy="94" rx="2.6" ry="1.6" transform="rotate(-20 76 94)"/>
+    <ellipse cx="88" cy="100" rx="2.6" ry="1.6" transform="rotate(25 88 100)"/>
+    <ellipse cx="70" cy="104" rx="2.6" ry="1.6"/>
+    <ellipse cx="94" cy="90" rx="2.6" ry="1.6" transform="rotate(-30 94 90)"/>
+    <ellipse cx="82" cy="70" rx="2.6" ry="1.6" transform="rotate(15 82 70)"/>
+  </g>
+  <g fill="#3FA34D" stroke="#16181D" stroke-width="1.6">
+    <circle cx="98" cy="104" r="3.6"/>
+    <circle cx="60" cy="96" r="3.2"/>
+    <circle cx="80" cy="84" r="3"/>
+  </g>
+  </g>
+</svg>

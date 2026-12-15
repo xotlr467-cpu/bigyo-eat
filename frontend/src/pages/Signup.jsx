@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../auth.jsx';
 import { Alert, useAction } from '../components/common.jsx';
+import { BrandMark } from '../components/Brand.jsx';
 import { foodPhotos } from '../food-photos.js';
 
 export default function Signup() {
@@ -28,7 +29,13 @@ export default function Signup() {
 
   return (
     <div className="auth-wrap auth-split">
-      <img className="auth-photo" src={foodPhotos.chicken} alt="" />
+      <div className="auth-visual">
+        <img className="auth-photo" src={foodPhotos.chicken} alt="" />
+        <div className="auth-visual-copy">
+          <BrandMark size={40} />
+          <p>고객, 점주, 라이더<br />한 곳에서 시작해요</p>
+        </div>
+      </div>
       <form className="card auth-card" onSubmit={submit}>
         <h1>회원가입</h1>
         <div className="segmented" role="group" aria-label="가입 유형">
