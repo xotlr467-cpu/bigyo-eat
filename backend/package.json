@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:reset": "node scripts/db-reset.js",
+    "db:catalog": "node scripts/db-catalog.js",
     "test": "node --test \"test/*.test.js\"",
     "e2e": "node scripts/e2e.js"
   },

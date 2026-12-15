@@ -191,11 +191,22 @@ a.card:hover { text-decoration: none; border-color: var(--line-strong); }
 .btn.on-dark:hover { background: #3a66f0; border-color: #3a66f0; }
 
 /* ───── Storefront: categories ───── */
-.category-rail { display: flex; gap: 0.35rem; margin: 18px 0 0; padding: 2px 2px 4px; overflow-x: auto; scrollbar-width: none; }
+.category-rail { display: flex; gap: 0.35rem; margin: 18px 0 0; padding: 2px 2px 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .category-rail::-webkit-scrollbar { display: none; }
-.category-rail button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 76px; padding: 4px 0; border: 0; background: none; cursor: pointer; border-radius: var(--r-md); color: var(--ink-2); }
-.category-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--canvas); transition: background-color 120ms, box-shadow 120ms; }
+.category-rail button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 76px; padding: 4px 4px; border: 0; background: none; cursor: pointer; border-radius: var(--r-md); color: var(--ink-2); scroll-snap-align: start; }
+.category-rail button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.category-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--canvas); transition: background-color 120ms, box-shadow 120ms, transform 120ms; }
 .category-art { width: 38px; height: 38px; }
+.category-rail button:hover .category-icon { transform: translateY(-1px); }
+/* 데스크톱: 화면 폭 안에 고르게 배치 (항목이 많으면 그대로 가로 스크롤) */
+@media (min-width: 1041px) {
+  .category-rail { gap: 0.25rem; }
+  .category-rail button { flex: 1 0 76px; max-width: 112px; }
+}
+/* 사진이 없는 메뉴·음식점: 카테고리 일러스트 타일 */
+span.img-art { display: grid; flex-shrink: 0; place-items: center; overflow: hidden; background: radial-gradient(120% 120% at 30% 20%, var(--paper) 0%, var(--canvas) 55%, var(--canvas-2) 100%); }
+.img-art .category-art { width: 52%; height: 52%; max-width: 72px; max-height: 72px; }
+.shop-photo .img-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .category-name { font-size: 0.84rem; font-weight: 650; white-space: nowrap; }
 .category-rail button:hover .category-icon { background: var(--canvas-2); }
 .category-rail button[aria-pressed='true'] .category-icon { background: var(--cobalt-wash); box-shadow: inset 0 0 0 2px var(--cobalt); }
@@ -463,8 +474,10 @@ a.card:hover { text-decoration: none; border-color: var(--line-strong); }
   .promo-copy { padding: 0 20px 20px; }
   .promo h1 { font-size: 1.6rem; }
   .promo p { font-size: 0.9rem; margin: 0.4rem 0 0.8rem; }
-  .category-rail { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
-  .category-rail button { width: 68px; }
+  .category-rail { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--gutter), #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--gutter), #000 calc(100% - 28px), transparent 100%); }
+  .category-rail button { min-width: 68px; padding-inline: 2px; }
   .category-icon { width: 52px; height: 52px; border-radius: 16px; }
   .results-title h2 { font-size: 1.2rem; }
   .shop-card { grid-template-columns: 116px minmax(0, 1fr); min-height: 136px; }

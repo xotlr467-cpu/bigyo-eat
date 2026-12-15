@@ -23,7 +23,7 @@ function RestaurantCard({ restaurant }) {
     <li>
       <Link to={`/restaurants/${restaurant_id}`} className="shop-card">
         <div className="shop-photo">
-          <Img src={restaurantPhoto(restaurant)} alt="" className="thumb" />
+          <Img src={restaurantPhoto(restaurant)} alt="" className="thumb" category={category} />
         </div>
         <div className="shop-body">
           <div className="shop-top">

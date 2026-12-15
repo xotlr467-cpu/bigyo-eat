@@ -171,7 +171,7 @@ function RestaurantMenu({ id }) {
                   const qty = cart[m.menu_id] || 0;
                   return (
                     <li key={m.menu_id} className={`menu-item ${qty > 0 ? 'in-cart' : ''}`}>
-                      <Img src={menuPhoto(m)} alt="" className="menu-thumb" />
+                      <Img src={menuPhoto(m)} alt="" className="menu-thumb" category={r.category} />
                       <div className="grow menu-info">
                         <strong>{m.name}</strong>
                         <span className="menu-price">{won(m.price)}</span>

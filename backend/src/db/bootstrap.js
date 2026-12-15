@@ -1,7 +1,8 @@
 // 빈 DB 자동 초기화 (Render 배포용, DB_AUTO_INIT=true 일 때만 서버 시작 전에 실행)
 // - 트랜잭션 + advisory lock: 인스턴스가 동시에 떠도 한 번만, 실패하면 전부 롤백
-// - 현재 스키마가 "완전히 비어 있을 때만" schema.sql + seed.sql 적용
-// - 비교잇 스키마가 이미 완전하면 아무것도 하지 않음 (기존 데이터 보존)
+// - 현재 스키마가 "완전히 비어 있을 때만" schema.sql + seed.sql + demo-catalog.sql 적용
+// - 비교잇 스키마가 이미 완전하면 기존 데이터는 그대로 두고, 확장 카탈로그(demo-catalog.sql)가 아직 없을 때만
+//   한 번 추가 (INSERT ... ON CONFLICT DO NOTHING 만 사용. 실패하면 그 트랜잭션만 롤백하고 서버는 계속 시작)
 // - 일부만 있거나 다른 객체가 있으면 거부하고 서버를 띄우지 않음 (fail closed)
 // - schema.sql 의 DROP 서문(로컬 db:reset 용)은 제거하고, 남은 SQL 에 파괴적 구문이 있으면 거부
 import fs from 'node:fs';
@@ -21,6 +22,8 @@ export const EXPECTED_TYPES = [
   'transport_mode', 'rider_status', 'no_guarantee_reason',
 ];
 export const EXPECTED_FUNCTIONS = ['check_order_completeness'];
+/** demo-catalog.sql 이 맨 먼저 넣는 점주 211 의 사업자번호 — 있으면 카탈로그가 이미 적용된 DB 로 본다 */
+export const CATALOG_MARKER_BRN = '211-81-10211';
 
 const DESTRUCTIVE = /\b(DROP|TRUNCATE|ALTER\s+\w+(\s+\w+)?\s+(RENAME|OWNER)|DELETE\s+FROM|REASSIGN|GRANT|REVOKE)\b/i;
 const TX_CONTROL = /^\s*(BEGIN|START\s+TRANSACTION|COMMIT|END|ROLLBACK|ABORT|SAVEPOINT|RELEASE)\b[^;\n]*;\s*$/gim;
@@ -46,11 +49,13 @@ export function prepareSchemaSql(sql) {
 /**
  * seed.sql: 자체 BEGIN;/COMMIT; 를 제거해 바깥 트랜잭션 안에서 실행되게 한다.
  * (남겨 두면 COMMIT 이 바깥 트랜잭션을 중간에 확정해 원자성이 깨진다)
+ * demo-catalog.sql 도 같은 규칙으로 준비한다.
  * @param {string} sql
+ * @param {string} [name] 오류 메시지용 파일명
  */
-export function prepareSeedSql(sql) {
+export function prepareSeedSql(sql, name = 'seed.sql') {
   const out = localizeSettings(sql.replace(/\r\n/g, '\n').replace(TX_CONTROL, ''));
-  assertSafe(out, 'seed.sql');
+  assertSafe(out, name);
   return out;
 }
 
@@ -79,6 +84,7 @@ export function loadBootstrapSql(dir = DB_DIR) {
   return {
     schema: prepareSchemaSql(fs.readFileSync(path.join(dir, 'schema.sql'), 'utf8')),
     seed: prepareSeedSql(fs.readFileSync(path.join(dir, 'seed.sql'), 'utf8')),
+    catalog: prepareSeedSql(fs.readFileSync(path.join(dir, 'demo-catalog.sql'), 'utf8'), 'demo-catalog.sql'),
   };
 }
 
@@ -120,7 +126,7 @@ export function classify({ tables, relations, types, functions }) {
 
 /**
  * @param {import('pg').Pool} pool
- * @param {{ log?: (msg: string) => void, sql?: { schema: string, seed: string } }} [opts]
+ * @param {{ log?: (msg: string) => void, sql?: { schema: string, seed: string, catalog?: string } }} [opts]
  * @returns {Promise<'initialized' | 'existing'>}
  */
 export async function bootstrapDatabase(pool, { log = console.log, sql } = {}) {
@@ -132,8 +138,8 @@ export async function bootstrapDatabase(pool, { log = console.log, sql } = {}) {
     const before = await inspect(client);
     const state = classify(before);
     if (state === 'complete') {
-      await client.query('COMMIT');
       log('[db] 기존 스키마가 있어 자동 초기화를 건너뜁니다 (데이터 유지)');
+      await topUpCatalog(client, prepared.catalog, log); // 트랜잭션을 끝낸다 (COMMIT 또는 ROLLBACK)
       return 'existing';
     }
     if (state === 'partial') {
@@ -142,9 +148,10 @@ export async function bootstrapDatabase(pool, { log = console.log, sql } = {}) {
         + '데이터 보호를 위해 자동 초기화를 거부합니다. DB 를 직접 확인하세요.',
       );
     }
-    log('[db] 빈 데이터베이스 — schema.sql + seed.sql 을 한 번 적용합니다');
+    log(`[db] 빈 데이터베이스 — schema.sql + seed.sql${prepared.catalog ? ' + demo-catalog.sql' : ''} 을 한 번 적용합니다`);
     await client.query(prepared.schema);
     await client.query(prepared.seed);
+    if (prepared.catalog) await client.query(prepared.catalog);
     if (classify(await inspect(client)) !== 'complete') throw new Error('[db] 초기화 후 스키마 검증에 실패했습니다');
     await client.query('COMMIT');
     log('[db] 초기화 완료');
@@ -154,5 +161,34 @@ export async function bootstrapDatabase(pool, { log = console.log, sql } = {}) {
     throw err;
   } finally {
     client.release();
+  }
+}
+
+/**
+ * 기존 DB(BEGIN + advisory lock 상태)에 확장 카탈로그가 없으면 한 번 추가하고 트랜잭션을 끝낸다.
+ * 카탈로그는 비파괴·멱등이지만, 혹시 실패해도 롤백만 하고 서버 시작은 막지 않는다 (기존 데이터 영향 없음).
+ * 이미 적용된 DB 는 건너뛰므로, 시연 중 점주가 지운 카탈로그 메뉴가 재시작 때 되살아나지 않는다.
+ */
+async function topUpCatalog(client, catalog, log) {
+  if (!catalog) {
+    await client.query('COMMIT');
+    return;
+  }
+  try {
+    const { rows } = await client.query(
+      'SELECT EXISTS (SELECT 1 FROM owners WHERE business_registration_number = $1) AS present',
+      [CATALOG_MARKER_BRN],
+    );
+    if (rows[0]?.present) {
+      await client.query('COMMIT');
+      return;
+    }
+    log('[db] 확장 시연 카탈로그(demo-catalog.sql)를 추가합니다 (기존 행은 덮어쓰지 않음)');
+    await client.query(catalog);
+    await client.query('COMMIT');
+    log('[db] 확장 카탈로그 추가 완료');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    log(`[db] 확장 카탈로그 추가를 건너뜁니다 (롤백됨, 기존 데이터 영향 없음): ${err.message}`);
   }
 }
